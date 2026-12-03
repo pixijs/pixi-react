@@ -28,6 +28,7 @@ describe('useApplication', () =>
         }) =>
         {
             const { children } = props;
+
             const handleInit = (app: PixiApplication) => (initApp = app);
 
             return (
@@ -39,7 +40,6 @@ describe('useApplication', () =>
 
         const TestComponent = () =>
         {
-
             const { app } = useApplication();
 
             if (app)

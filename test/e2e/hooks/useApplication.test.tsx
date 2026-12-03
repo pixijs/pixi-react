@@ -1,10 +1,12 @@
 import { type Application as PixiApplication } from 'pixi.js';
+import { useContext } from 'react';
 import {
     describe,
     expect,
     it,
 } from 'vitest';
 import { Application } from '../../../src/components/Application';
+import { Context } from '../../../src/components/Context';
 import { useApplication } from '../../../src/hooks/useApplication';
 import {
     act,
@@ -26,7 +28,6 @@ describe('useApplication', () =>
         }) =>
         {
             const { children } = props;
-
             const handleInit = (app: PixiApplication) => (initApp = app);
 
             return (
@@ -38,6 +39,7 @@ describe('useApplication', () =>
 
         const TestComponent = () =>
         {
+
             const { app } = useApplication();
 
             if (app)
@@ -72,5 +74,19 @@ describe('useApplication', () =>
         const renderer = () => act(() => renderHook(() => useApplication()));
 
         expect(renderer).toThrowError(/no context found/i);
+    });
+
+    it('throws naming `Application` when not in a React Pixi tree', () =>
+    {
+        const renderer = () => act(() => renderHook(() => useApplication()));
+
+        expect(renderer).toThrowError(/make sure to wrap component with `Application`/i);
+    });
+
+    it('has no default application state outside a provider', () =>
+    {
+        const { result } = renderHook(() => useContext(Context));
+
+        expect(result.current).toBeUndefined();
     });
 });

@@ -1,5 +1,6 @@
 import { Filter } from 'pixi.js';
 import { type HostConfig } from '../typedefs/HostConfig';
+import { getFilters } from './getFilters';
 
 export function detach(
     childInstance: HostConfig['instance'],
@@ -8,16 +9,12 @@ export function detach(
     if (childInstance instanceof Filter)
     {
         const parentInstance = childInstance.__pixireact.parent as HostConfig['instance'];
+        const filters = getFilters(parentInstance);
 
-        if (parentInstance)
+        // The app may have destroyed the parent, which has no filters then, or set other filters
+        if (filters.includes(childInstance))
         {
-            const filterIndex = parentInstance.__pixireact.filters.indexOf(childInstance);
-
-            if (filterIndex !== -1)
-            {
-                parentInstance.__pixireact.filters.splice(filterIndex, 1);
-                parentInstance.filters = parentInstance.__pixireact.filters;
-            }
+            parentInstance.filters = filters.filter((filter) => filter !== childInstance);
         }
 
         childInstance.__pixireact.parent = null;

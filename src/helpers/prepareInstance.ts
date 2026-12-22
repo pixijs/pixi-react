@@ -14,7 +14,6 @@ export function prepareInstance<T extends Container | Filter | HostConfig['insta
     const instance = component as HostConfig['instance'];
 
     instance.__pixireact = Object.assign({
-        filters: [],
         parent: null,
         root: null as unknown as HostConfig['containerInstance'],
         type: '',

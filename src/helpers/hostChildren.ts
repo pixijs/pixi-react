@@ -4,6 +4,7 @@ import {
 } from 'pixi.js';
 import { attach } from './attach';
 import { detach } from './detach';
+import { getFilters } from './getFilters';
 
 /** Internal hooks for scene graphs that aren't pixi.js Containers; only `@pixi/react/3d` sets them. */
 export interface SceneExtension
@@ -151,6 +152,14 @@ function untrack(child: object)
     trackedParents.delete(child);
 }
 
+/** The filters on `parent` that are its React children, in React order. */
+export function getFilterChildren(parent: any)
+{
+    const filters: unknown[] = getFilters(parent);
+
+    return (reactChildren.get(parent) ?? []).filter((child) => filters.includes(child)) as any[];
+}
+
 function append(parent: any, child: any, placement: Placement)
 {
     if (placement === FILTERS)
@@ -171,11 +180,7 @@ function insert(parent: any, child: any, beforeChild: any, placement: Placement)
     if (placement === FILTERS)
     {
         detach(child);
-
-        // After detaching, so the index is current
-        const targetIndex = parent.__pixireact.filters.indexOf(beforeChild);
-
-        attach(parent, child, targetIndex === -1 ? undefined : targetIndex);
+        attach(parent, child, beforeChild);
     }
     else if (placement)
     {
@@ -234,9 +239,13 @@ export function insertHostChild(parent: any, child: any, beforeChild: any)
 
     for (let index = beforeIndex + 1; index < list.length; index++)
     {
-        if (getPlacement(parent, list[index]) === placement)
+        const sibling = list[index] as any;
+
+        // Skip a filter the app took out of `filters`
+        if (getPlacement(parent, sibling) === placement
+            && (placement !== FILTERS || getFilters(parent).includes(sibling)))
         {
-            insert(parent, child, list[index], placement);
+            insert(parent, child, sibling, placement);
 
             return;
         }

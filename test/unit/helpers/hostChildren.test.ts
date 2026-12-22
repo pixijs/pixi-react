@@ -1,4 +1,5 @@
 import {
+    AlphaFilter,
     Container,
     Filter,
     Graphics,
@@ -169,6 +170,155 @@ describe('host children', () =>
         expect(b.destroyed).toBe(true);
     });
 
+    it('adds filter children to the `filters` prop\'s', () =>
+    {
+        const { stage, render } = createTestRoot();
+        const own = new AlphaFilter();
+
+        extend({ AlphaFilter, Container });
+        render(createElement('pixiContainer', { filters: [own] }, createElement('pixiAlphaFilter', { alpha: 0.5 })));
+        expect(stage.children[0].filters).toEqual([own, expect.any(AlphaFilter)]);
+        expect(stage.children[0].filters![1]).not.toBe(own);
+    });
+
+    it.each([
+        ['changes', (next: Filter) => [next]],
+        ['changes to a single filter', (next: Filter) => next],
+        ['changes to a frozen array', (next: Filter) => Object.freeze([next])],
+        ['becomes empty', () => []],
+        ['becomes null', () => null],
+        ['is removed', () => undefined],
+    ])('keeps filter children when the `filters` prop %s', (_name, change) =>
+    {
+        const { stage, render } = createTestRoot();
+        const next = new AlphaFilter();
+        const filters = change(next);
+        const own = [filters ?? []].flat();
+        const scene = (props: object, ...keys: string[]) =>
+            render(createElement('pixiContainer', props, keys.map((key) => filterA(key))));
+        const current = () => stage.children[0].filters!.map((filter: any) => filter.n ?? filter);
+
+        extend({ Container, FilterA });
+        scene({ filters: [new AlphaFilter()] }, 'a', 'b');
+        scene(filters === undefined ? {} : { filters }, 'b', 'a', 'c');
+        expect(current()).toEqual([...own, 'b', 'a', 'c']);
+
+        scene(filters === undefined ? {} : { filters }, 'c');
+        expect(current()).toEqual([...own, 'c']);
+    });
+
+    it('does not bring back a filter child the app removed', () =>
+    {
+        const { stage, render } = createTestRoot();
+        const own = new AlphaFilter();
+        const stable = [own];
+        const scene = (filters: Filter[], ...keys: string[]) =>
+            render(createElement('pixiContainer', { filters }, keys.map((key) => filterA(key))));
+        const current = () => stage.children[0].filters!.map((filter: any) => filter.n ?? filter);
+
+        extend({ Container, FilterA });
+        scene(stable, 'a', 'b');
+        stage.children[0].filters = stage.children[0].filters!.filter((filter: any) => filter.n !== 'a');
+        scene(stable, 'c', 'a', 'b');
+        expect(current()).toEqual([own, 'c', 'b']);
+
+        // A new `filters` prop, which also holds a filter child
+        scene([stage.children[0].filters![2] as Filter, own], 'c', 'a', 'b');
+        expect(current()).toEqual([own, 'c', 'b']);
+    });
+
+    it('adds filter children to a `filters` that a class keeps as it was set', () =>
+    {
+        class RawFilters extends Container
+        {
+            private _raw: any;
+
+            public override get filters() { return this._raw; }
+            public override set filters(value: any) { this._raw = value; }
+        }
+
+        const { stage, render } = createTestRoot();
+        const own = new AlphaFilter();
+        const scene = (filters: Filter, ...keys: string[]) =>
+            render(createElement('pixiRawFilters', { filters }, keys.map((key) => filterA(key))));
+
+        extend({ FilterA, RawFilters });
+        scene(new AlphaFilter(), 'a');
+        scene(own, 'b', 'a');
+        expect(stage.children[0].filters!.map((filter: any) => filter.n ?? filter)).toEqual([own, 'b', 'a']);
+    });
+
+    it('leaves a `filters` prop alone on nodes that are not Containers', () =>
+    {
+        class NodeWithFilters extends Node
+        {
+            public filters: unknown = { a: 1 };
+        }
+
+        const parent = prepareInstance(new NodeWithFilters() as any, { type: 'pixiNodeWithFilters' }) as any;
+
+        appendChild(parent, prepareInstance(new Node() as any) as any);
+        commitUpdate(parent, 'pixiNodeWithFilters' as any, { filters: { a: 1 } } as any, { filters: { b: 2 } } as any);
+        expect(parent.filters).toEqual({ b: 2 });
+    });
+
+    it('keeps filters the app sets', () =>
+    {
+        const { stage, render } = createTestRoot();
+        const own = new AlphaFilter();
+        const scene = (...keys: string[]) => render(createElement('pixiContainer', null, keys.map((key) => filterA(key))));
+        const current = () => stage.children[0].filters!.map((filter: any) => filter.n ?? filter);
+
+        extend({ Container, FilterA });
+        scene('a');
+        stage.children[0].filters = [...stage.children[0].filters!, own];
+        scene('a', 'b');
+        expect(current()).toEqual(['a', own, 'b']);
+
+        scene();
+        expect(current()).toEqual([own]);
+    });
+
+    it('adds and removes filter children after the app destroyed their parent', () =>
+    {
+        const parent = prepareInstance(new Container());
+        const a = prepareInstance(new FilterA() as any) as any;
+        const b = prepareInstance(new FilterA() as any) as any;
+
+        appendChild(parent, a);
+        parent.destroy();
+        insertBefore(parent, b, a);
+        removeChild(parent, a);
+        removeChild(parent, b);
+        expect(parent.filters ?? []).toHaveLength(0);
+    });
+
+    it('keeps React order in a container that forwards its children to another', () =>
+    {
+        // Like LayoutContainer in @pixi/layout
+        class Forwarding extends Container
+        {
+            public content = super.addChild(new Container());
+
+            public override addChild(...children: any[]): any { return this.content.addChild(...children); }
+            public override addChildAt(child: any, index: number): any { return this.content.addChildAt(child, index); }
+            public override getChildIndex(child: any) { return this.content.getChildIndex(child); }
+            public override removeChild(...children: any[]): any { return this.content.removeChild(...children); }
+        }
+
+        const { stage, render } = createTestRoot();
+        const scene = (...keys: string[]) => render(createElement('pixiForwarding', null, keys.map(container)));
+        const labels = () => (stage.children[0] as Forwarding).content.children.map((child) => child.label);
+
+        extend({ Container, Forwarding });
+
+        for (const keys of ['bcd', 'abcd', 'bcad', 'dbac', 'ab'])
+        {
+            scene(...keys);
+            expect(labels().join('')).toBe(keys);
+        }
+    });
+
     it('keeps keyed nodes in React order', () =>
     {
         extend({ Node });
@@ -179,6 +329,7 @@ describe('host children', () =>
         setSceneExtension({
             childHost: (p) => (p instanceof NodeView ? p.scene : undefined),
             childRemoving: () => undefined,
+            childAdding: () => undefined,
             nodeCreated: () => undefined,
             nodeChanged: () => undefined,
             ownProps: () => undefined,
@@ -220,6 +371,7 @@ describe('host children', () =>
         const extension: SceneExtension = {
             childHost: (p) => (p instanceof NodeView ? p.scene : undefined),
             childRemoving: (p, c) => calls.push(`removing ${(p as any).__pixireact.type} ${(c as any).__pixireact.type}`),
+            childAdding: () => undefined,
             nodeCreated: () => undefined,
             nodeChanged: () => undefined,
             ownProps: () => undefined,
@@ -252,6 +404,7 @@ describe('host children', () =>
         setSceneExtension({
             childHost: () => undefined,
             childRemoving: () => undefined,
+            childAdding: () => undefined,
             nodeCreated: () => undefined,
             nodeChanged: () => undefined,
             ownProps: (component) => (component === NodeView ? ['camera'] : undefined),

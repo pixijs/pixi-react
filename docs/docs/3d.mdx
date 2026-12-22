@@ -75,6 +75,84 @@ return (
 
 If React removes or hides that camera, the view switches back to its own camera.
 
+## 2D content on a 3D surface
+
+To show 2D content on a 3D surface, use [`createPortal`](./portals.mdx) to render it into a container and draw that with a `ContainerTexture`:
+
+```jsx
+import {
+    createPortal,
+    extend,
+    useApplication,
+} from '@pixi/react';
+import '@pixi/react/3d';
+import {
+    ContainerTexture,
+    FlatMaterial,
+    Mesh3D,
+    PlaneGeometry,
+} from '@pixi/3d';
+import {
+    Container,
+    Text,
+} from 'pixi.js';
+import {
+    useEffect,
+    useState,
+} from 'react';
+
+extend({ Mesh3D, Text });
+
+const geometry = new PlaneGeometry({ width: 2, height: 1 });
+
+// Render inside a <pixiView3D>
+const Sign = ({ text }) =>
+{
+    const { app, isInitialised } = useApplication();
+    const [content] = useState(() => new Container());
+    const [material, setMaterial] = useState(null);
+
+    useEffect(() =>
+    {
+        // Children can mount before the renderer is ready
+        if (!isInitialised)
+        {
+            return undefined;
+        }
+
+        const texture = new ContainerTexture({
+            autoUpdate: true,
+            clearColor: 'black',
+            container: content,
+            height: 256,
+            renderer: app.renderer,
+            width: 512,
+        });
+        const signMaterial = new FlatMaterial({ baseColorTexture: texture });
+
+        setMaterial(signMaterial);
+
+        return () =>
+        {
+            setMaterial(null);
+            signMaterial.destroy();
+            texture.destroy(true);
+        };
+    }, [app, content, isInitialised]);
+
+    return (
+        <>
+            {material && <pixiMesh3D geometry={geometry} material={material} />}
+            {createPortal(<pixiText text={text} style={{ fill: 'white' }} />, content)}
+        </>
+    );
+};
+```
+
+`autoUpdate` redraws every frame. See the [`ContainerTexture` docs](https://github.com/pixijs/3d/blob/main/src/core/__docs__/container-texture.md) for on-demand updates.
+
+The content isn't on the stage, so its pointer events won't fire.
+
 ## TypeScript
 
 Importing `@pixi/react/3d` adds types for the 3D elements. For [unprefixed elements](./typescript.mdx#unprefixed-elements), add `UnprefixedPixi3DElements` from `@pixi/react/3d` alongside `UnprefixedPixiElements`.

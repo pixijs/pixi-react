@@ -1,0 +1,44 @@
+---
+sidebar_position: 6
+title: Portals
+---
+
+`createPortal` renders an element into a container outside the React parent.
+
+```jsx
+import {
+    createPortal,
+    extend,
+} from '@pixi/react';
+import {
+    Container,
+    Text,
+} from 'pixi.js';
+
+extend({ Text });
+
+const overlay = new Container();
+
+const MyComponent = () => createPortal(<pixiText text="Hello" />, overlay);
+```
+
+Children use the React context of the component calling `createPortal`. Pixi events don't follow React's tree: they bubble through the portal container and its parents.
+
+React adds portaled elements after existing children in the container. When the portal unmounts, React removes and destroys its children.
+
+With `@pixi/react/3d`, the container can also be a 3D node or a `View3D`. See [2D content on a 3D surface](./3d.mdx#2d-content-on-a-3d-surface) for an example rendering 2D content onto a 3D surface.
+
+## Portals into another element
+
+A ref is `null` during the first render, so keep the target element in state:
+
+```jsx
+const [target, setTarget] = useState(null);
+
+return (
+    <>
+        <pixiContainer ref={setTarget} />
+        {target && createPortal(<pixiText text="Hello" />, target)}
+    </>
+);
+```

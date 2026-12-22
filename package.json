@@ -85,7 +85,7 @@
     "react-reconciler": "0.31.0"
   },
   "devDependencies": {
-    "@pixi/3d": "0.1.0",
+    "@pixi/3d": "0.2.1",
     "@pixi/extension-scripts": "^4.0.0",
     "@rollup/plugin-commonjs": "^25.0.8",
     "@rollup/plugin-json": "^6.1.0",
@@ -100,7 +100,7 @@
     "eslint-plugin-react-hooks": "^5.2.0",
     "husky": "^8.0.0",
     "jsdom": "^25.0.0",
-    "pixi.js": "8.23.0",
+    "pixi.js": "8.24.0",
     "playwright": "^1.65.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
@@ -113,7 +113,7 @@
     "vitest": "^2.0.0"
   },
   "peerDependencies": {
-    "@pixi/3d": "^0.1.0",
+    "@pixi/3d": "^0.1.0 || ^0.2.0",
     "pixi.js": "^8.2.6",
     "react": ">=19.0.0"
   },

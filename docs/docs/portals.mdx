@@ -3,7 +3,7 @@ sidebar_position: 6
 title: Portals
 ---
 
-`createPortal` renders children into a container outside their parent. Use it to put JSX in a container that React didn't create, such as one from another library or one drawn into a texture:
+`createPortal` renders an element into a container outside the React parent.
 
 ```jsx
 import {
@@ -17,18 +17,16 @@ import {
 
 extend({ Text });
 
-// Drawn by something outside React
 const overlay = new Container();
 
-// Render inside an <Application>
 const MyComponent = () => createPortal(<pixiText text="Hello" />, overlay);
 ```
 
-The children keep the context of the component that calls `createPortal`, so hooks such as `useApplication` work in them. Pixi events don't follow React's tree: they bubble through `overlay` and its own parents.
+Children use the React context of the component calling `createPortal`. Pixi events don't follow React's tree: they bubble through the portal container and its parents.
 
-React adds its children after any the container already has, and filter elements after its filters. When the portal unmounts, React removes and destroys its children, but never the container.
+React adds portaled elements after existing children in the container. When the portal unmounts, React removes and destroys its children.
 
-With `@pixi/react/3d`, the container can also be a 3D node or a `View3D`. See [2D content on a 3D surface](./3d.mdx#2d-content-on-a-3d-surface) for an example that goes the other way.
+With `@pixi/react/3d`, the container can also be a 3D node or a `View3D`. See [2D content on a 3D surface](./3d.mdx#2d-content-on-a-3d-surface) for an example rendering 2D content onto a 3D surface.
 
 ## Portals into another element
 

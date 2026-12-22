@@ -75,7 +75,7 @@ If React removes or hides that camera, the view switches back to its own camera.
 
 ## 2D content on a 3D surface
 
-2D elements can't nest under 3D ones. To show them on a 3D surface, use [`createPortal`](./portals.mdx) to render them into a container that a `ContainerTexture` draws:
+To show 2D content on a 3D surface, use [`createPortal`](./portals.mdx) to render it into a container and draw that with a `ContainerTexture`:
 
 ```jsx
 import {
@@ -147,7 +147,7 @@ const Sign = ({ text }) =>
 };
 ```
 
-`autoUpdate` redraws the texture every frame. The [`ContainerTexture` guide](https://github.com/pixijs/3d/blob/main/src/core/__docs__/container-texture.md) shows how to redraw it only when its content changes.
+`autoUpdate` redraws every frame. See the [`ContainerTexture` docs](https://github.com/pixijs/3d/blob/main/src/core/__docs__/container-texture.md) for on-demand updates.
 
 The content isn't on the stage, so its pointer events won't fire.
 

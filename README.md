@@ -235,7 +235,7 @@ const MyComponent = () => (
 
 #### `createPortal`
 
-`createPortal` renders children into a container outside their parent, such as one React didn't create:
+`createPortal` renders children into a container outside their React parent:
 
 ```jsx
 import { createPortal } from '@pixi/react'
@@ -243,7 +243,7 @@ import { createPortal } from '@pixi/react'
 const MyComponent = ({ container }) => createPortal(<pixiText text="Hello" />, container)
 ```
 
-React removes and destroys the children when the portal unmounts, but never the container.
+React removes and destroys the children when the portal unmounts.
 
 
 ### Hooks

@@ -10,8 +10,10 @@ import { type PixiReactElementProps } from '../typedefs/PixiReactNode';
 
 import type * as PIXI3D from '@pixi/3d';
 
-// The camera each view made for itself; `camera` props configure it
+// The camera each view made for itself, which `camera` props configure, or was given by the app
 const ownCameras = new WeakMap<View3D, Camera3D>();
+
+const reactViews = new WeakSet<View3D>();
 
 // Each view's `camera` object and `camera-*` props, as declared
 const cameraObjects = new WeakMap<View3D, Record<string, unknown>>();
@@ -191,7 +193,19 @@ setSceneExtension({
     {
         if (node instanceof View3D)
         {
+            reactViews.add(node);
             ownCameras.set(node, node.camera);
+        }
+    },
+
+    // A portal can render into a view the app created: go back to the camera it had when React last added a child
+    childAdding(parent)
+    {
+        const view = viewOf(parent);
+
+        if (view && !reactViews.has(view) && !('__pixireact' in view.camera))
+        {
+            ownCameras.set(view, view.camera);
         }
     },
 
@@ -273,4 +287,12 @@ export type Pixi3DElements = {
 declare module '../typedefs/PixiElements'
 {
     interface PixiElements extends Pixi3DElements {}
+}
+
+declare module '../typedefs/PortalTargets'
+{
+    interface PortalTargets
+    {
+        container3D: PIXI3D.Container3D;
+    }
 }

@@ -1,4 +1,5 @@
 export { Application } from './components/Application';
+export { createPortal } from './core/createPortal';
 export { createRoot } from './core/createRoot';
 export * from './global';
 export { applyProps } from './helpers/applyProps';

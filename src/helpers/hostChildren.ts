@@ -12,6 +12,8 @@ export interface SceneExtension
     /** Where `parent`'s children go, if not under `parent` itself (e.g. a View3D's root). */
     childHost(parent: unknown): unknown;
     nodeCreated(node: unknown): void;
+    /** Before React places a child under `parent`, which may be a portal's container that React didn't create. */
+    childAdding(parent: unknown): void;
     childRemoving(parent: unknown, child: unknown): void;
     /** After React hides, reveals or updates `node`. */
     nodeChanged(node: unknown, props: readonly string[]): void;
@@ -80,6 +82,11 @@ function isSceneNode(value: any): value is SceneNode
         && typeof value.addChildAt === 'function'
         && typeof value.getChildIndex === 'function'
         && typeof value.removeChild === 'function';
+}
+
+export function isPortalTarget(value: unknown)
+{
+    return isSceneNode(extension?.childHost(value) ?? value);
 }
 
 function getPlacement(parent: any, child: any): Placement
@@ -152,6 +159,25 @@ function untrack(child: object)
     trackedParents.delete(child);
 }
 
+// Ask the container, as some forward these methods to an inner one, which is then the child's parent
+function holds(node: SceneNode, child: any)
+{
+    // `getChildIndex` throws for others, so don't ask about a new child
+    if (!child.parent)
+    {
+        return false;
+    }
+
+    try
+    {
+        return node.getChildIndex(child) !== -1;
+    }
+    catch
+    {
+        return false;
+    }
+}
+
 /** The filters on `parent` that are its React children, in React order. */
 export function getFilterChildren(parent: any)
 {
@@ -185,7 +211,7 @@ function insert(parent: any, child: any, beforeChild: any, placement: Placement)
     else if (placement)
     {
         // Before pixi.js 8.20, moving a child with `addChildAt` registers its `onRender` twice
-        if (child.parent === placement && child instanceof Container)
+        if (child instanceof Container && holds(placement, child))
         {
             placement.removeChild(child);
         }
@@ -193,7 +219,7 @@ function insert(parent: any, child: any, beforeChild: any, placement: Placement)
         let index = placement.getChildIndex(beforeChild);
 
         // 3D nodes move in place, so count from after the child is taken out
-        if (child.parent === placement && placement.getChildIndex(child) < index)
+        if (holds(placement, child) && placement.getChildIndex(child) < index)
         {
             index--;
         }
@@ -204,6 +230,7 @@ function insert(parent: any, child: any, beforeChild: any, placement: Placement)
 
 export function appendHostChild(parent: any, child: any)
 {
+    extension?.childAdding(parent);
     untrack(child);
     getReactChildren(parent).push(child);
     trackedParents.set(child, parent);
@@ -213,6 +240,7 @@ export function appendHostChild(parent: any, child: any)
 
 export function insertHostChild(parent: any, child: any, beforeChild: any)
 {
+    extension?.childAdding(parent);
     untrack(child);
 
     const list = getReactChildren(parent);
@@ -241,9 +269,9 @@ export function insertHostChild(parent: any, child: any, beforeChild: any)
     {
         const sibling = list[index] as any;
 
-        // Skip a filter the app took out of `filters`
+        // Skip a sibling the app took out of the container
         if (getPlacement(parent, sibling) === placement
-            && (placement !== FILTERS || getFilters(parent).includes(sibling)))
+            && (placement === FILTERS ? getFilters(parent).includes(sibling) : holds(placement, sibling)))
         {
             insert(parent, child, sibling, placement);
 

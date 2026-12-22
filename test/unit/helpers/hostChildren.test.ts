@@ -293,6 +293,32 @@ describe('host children', () =>
         expect(parent.filters ?? []).toHaveLength(0);
     });
 
+    it('keeps React order in a container that forwards its children to another', () =>
+    {
+        // Like LayoutContainer in @pixi/layout
+        class Forwarding extends Container
+        {
+            public content = super.addChild(new Container());
+
+            public override addChild(...children: any[]): any { return this.content.addChild(...children); }
+            public override addChildAt(child: any, index: number): any { return this.content.addChildAt(child, index); }
+            public override getChildIndex(child: any) { return this.content.getChildIndex(child); }
+            public override removeChild(...children: any[]): any { return this.content.removeChild(...children); }
+        }
+
+        const { stage, render } = createTestRoot();
+        const scene = (...keys: string[]) => render(createElement('pixiForwarding', null, keys.map(container)));
+        const labels = () => (stage.children[0] as Forwarding).content.children.map((child) => child.label);
+
+        extend({ Container, Forwarding });
+
+        for (const keys of ['bcd', 'abcd', 'bcad', 'dbac', 'ab'])
+        {
+            scene(...keys);
+            expect(labels().join('')).toBe(keys);
+        }
+    });
+
     it('keeps keyed nodes in React order', () =>
     {
         extend({ Node });
@@ -303,6 +329,7 @@ describe('host children', () =>
         setSceneExtension({
             childHost: (p) => (p instanceof NodeView ? p.scene : undefined),
             childRemoving: () => undefined,
+            childAdding: () => undefined,
             nodeCreated: () => undefined,
             nodeChanged: () => undefined,
             ownProps: () => undefined,
@@ -344,6 +371,7 @@ describe('host children', () =>
         const extension: SceneExtension = {
             childHost: (p) => (p instanceof NodeView ? p.scene : undefined),
             childRemoving: (p, c) => calls.push(`removing ${(p as any).__pixireact.type} ${(c as any).__pixireact.type}`),
+            childAdding: () => undefined,
             nodeCreated: () => undefined,
             nodeChanged: () => undefined,
             ownProps: () => undefined,
@@ -376,6 +404,7 @@ describe('host children', () =>
         setSceneExtension({
             childHost: () => undefined,
             childRemoving: () => undefined,
+            childAdding: () => undefined,
             nodeCreated: () => undefined,
             nodeChanged: () => undefined,
             ownProps: (component) => (component === NodeView ? ['camera'] : undefined),

@@ -233,6 +233,19 @@ const MyComponent = () => (
 > `@pixi/react/3d` is ESM only, like `@pixi/3d`.
 
 
+#### `createPortal`
+
+`createPortal` renders children into a container outside their parent, such as one React didn't create:
+
+```jsx
+import { createPortal } from '@pixi/react'
+
+const MyComponent = ({ container }) => createPortal(<pixiText text="Hello" />, container)
+```
+
+React removes and destroys the children when the portal unmounts, but never the container.
+
+
 ### Hooks
 
 #### `useApplication`

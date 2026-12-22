@@ -4,6 +4,7 @@ import {
     it,
 } from 'vitest';
 import { Application } from '../../src/components/Application';
+import { createPortal } from '../../src/core/createPortal';
 import { createRoot } from '../../src/core/createRoot';
 import { applyProps } from '../../src/helpers/applyProps';
 import { extend } from '../../src/helpers/extend';
@@ -18,6 +19,12 @@ describe('exports', () =>
     {
         expect(PixiReact).toHaveProperty('Application');
         expect(PixiReact.Application).toEqual(Application);
+    });
+
+    it('exports the `createPortal()` function', () =>
+    {
+        expect(PixiReact).toHaveProperty('createPortal');
+        expect(PixiReact.createPortal).toEqual(createPortal);
     });
 
     it('exports the `createRoot()` function', () =>
@@ -59,6 +66,7 @@ describe('exports', () =>
     it('doesn\'t export extraneous keys', () =>
     {
         expect(PixiReact).toHaveProperty('Application');
+        expect(PixiReact).toHaveProperty('createPortal');
         expect(PixiReact).toHaveProperty('createRoot');
         expect(PixiReact).toHaveProperty('extend');
         expect(PixiReact).toHaveProperty('useApplication');

@@ -1,0 +1,329 @@
+---
+sidebar_position: 1
+title: Using Pixi Viewport
+---
+
+[`pixi-viewport`][pixi-viewport] adds a 2D camera to a Pixi.js app: drag to pan, pinch to zoom on touch screens, scroll wheel zoom, decelerated movement, and clamping the camera to the world bounds. This guide shows how to use it inside a Pixi React app.
+
+:::note
+The package name is `pixi-viewport`, not `@pixi/viewport`. It works with Pixi.js v8 and later. This guide was written against `pixi-viewport` v6.0.3, the version the docs playground uses.
+:::
+
+## Install
+
+```bash
+npm install pixi-viewport
+```
+
+## Basic usage
+
+Register the `Viewport` class with [`extend`][extend], then use it as a `<pixiViewport>` component. Its constructor takes the screen size, the world size, and the Pixi event system:
+
+```jsx
+import {
+    Application,
+    extend,
+    useApplication,
+} from '@pixi/react';
+import { Graphics } from 'pixi.js';
+import { Viewport } from 'pixi-viewport';
+
+extend({ Graphics, Viewport });
+
+const World = () => {
+    const { app } = useApplication();
+
+    return (
+        <pixiViewport
+            events={app.renderer.events}
+            screenWidth={app.screen.width}
+            screenHeight={app.screen.height}
+            worldWidth={1000}
+            worldHeight={1000}
+        >
+            <pixiGraphics
+                draw={(graphics) => {
+                    graphics.clear();
+                    graphics.setFillStyle({ color: 'red' });
+                    graphics.rect(0, 0, 100, 100);
+                    graphics.fill();
+                }}
+                x={100}
+                y={100}
+            />
+        </pixiViewport>
+    );
+};
+
+const MyComponent = () => (
+    <Application>
+        <World />
+    </Application>
+);
+```
+
+A few things to note:
+
+- `events` is required. Pass `app.renderer.events` so the viewport receives pointer and wheel input. Without it, dragging, pinch, and wheel zoom will not work.
+- `screenWidth` and `screenHeight` are the size of the visible area, usually the canvas size. `worldWidth` and `worldHeight` are the size of the world you can pan and zoom around. Clamping and zoom limits need the world size to work.
+- `useApplication` only works in a child of `<Application>`, not in the same component that renders it. That is why the viewport lives in a separate `World` component here.
+- Children of `<pixiViewport>` are added to the viewport, so they move with the camera. Children of `<Application>` are added to the stage.
+
+## Enabling plugins
+
+The viewport does nothing on its own until you enable plugins such as `drag`, `pinch`, `wheel`, and `decelerate`. Each plugin is a method on the viewport, and the methods chain:
+
+```js
+viewport.drag().pinch().wheel().decelerate();
+```
+
+### The declarative way: a custom viewport class
+
+You cannot pass plugin options as JSX props to `<pixiViewport>`. Pixi React passes props to the constructor and then sets them as properties on the instance, and setting `viewport.drag = true` would overwrite the `drag` method. Instead, subclass `Viewport` and enable the plugins in the constructor. Each plugin accepts either `true` for its defaults, or an options object. The subclass below takes `enableDrag`, `enablePinch`, and similar props: the `enable` prefix matters, because a prop named `drag` would still be set on the instance after the constructor runs and overwrite the method the constructor just enabled.
+
+```tsx
+import { Application, extend, useApplication } from '@pixi/react';
+import { Graphics } from 'pixi.js';
+import {
+    Viewport as PixiViewport,
+    type IClampOptions,
+    type IClampZoomOptions,
+    type IDecelerateOptions,
+    type IDragOptions,
+    type IPinchOptions,
+    type IViewportOptions,
+    type IWheelOptions,
+} from 'pixi-viewport';
+
+type CustomViewportOptions = IViewportOptions & {
+    enableDecelerate?: true | IDecelerateOptions;
+    enableDrag?: true | IDragOptions;
+    enablePinch?: true | IPinchOptions;
+    enableWheel?: true | IWheelOptions;
+    enableClamp?: true | IClampOptions;
+    enableClampZoom?: IClampZoomOptions;
+};
+
+class CustomViewport extends PixiViewport
+{
+    constructor(options: CustomViewportOptions)
+    {
+        const { enableDecelerate, enableDrag, enablePinch, enableWheel, enableClamp, enableClampZoom, ...rest } = options;
+
+        super(rest);
+
+        if (enableDecelerate)
+        {
+            this.decelerate(enableDecelerate === true ? undefined : enableDecelerate);
+        }
+
+        if (enableDrag)
+        {
+            this.drag(enableDrag === true ? undefined : enableDrag);
+        }
+
+        if (enablePinch)
+        {
+            this.pinch(enablePinch === true ? undefined : enablePinch);
+        }
+
+        if (enableWheel)
+        {
+            this.wheel(enableWheel === true ? undefined : enableWheel);
+        }
+
+        if (enableClamp)
+        {
+            this.clamp(enableClamp === true ? { direction: 'all' } : enableClamp);
+        }
+
+        if (enableClampZoom)
+        {
+            this.clampZoom(enableClampZoom);
+        }
+    }
+}
+
+extend({ CustomViewport, Graphics });
+
+const World = () => {
+    const { app } = useApplication();
+
+    return (
+        <pixiCustomViewport
+            events={app.renderer.events}
+            screenWidth={app.screen.width}
+            screenHeight={app.screen.height}
+            worldWidth={1000}
+            worldHeight={1000}
+            enableDrag
+            enablePinch
+            enableWheel
+            enableDecelerate
+            enableClamp
+            enableClampZoom={{ minScale: 0.5, maxScale: 2 }}
+        >
+            <pixiGraphics
+                draw={(graphics) => {
+                    graphics.clear();
+                    graphics.setFillStyle({ color: 'red' });
+                    graphics.rect(0, 0, 100, 100);
+                    graphics.fill();
+                }}
+                x={100}
+                y={100}
+            />
+        </pixiCustomViewport>
+    );
+};
+
+const MyComponent = () => (
+    <Application>
+        <World />
+    </Application>
+);
+```
+
+Note that `clamp` with no options does nothing, so the subclass above passes `{ direction: 'all' }` when `enableClamp` is `true`. `clampZoom` always needs explicit limits, such as `minScale` and `maxScale`.
+
+### The imperative way: `useApplication` and `useEffect`
+
+If you prefer to manage the viewport yourself, create it in an effect, add it to the stage, and destroy it on cleanup:
+
+```jsx
+import { Application, useApplication } from '@pixi/react';
+import { Viewport } from 'pixi-viewport';
+import { useEffect } from 'react';
+
+const ViewportController = () => {
+    const { app } = useApplication();
+
+    useEffect(() => {
+        const viewport = new Viewport({
+            events: app.renderer.events,
+            screenWidth: app.screen.width,
+            screenHeight: app.screen.height,
+            worldWidth: 1000,
+            worldHeight: 1000,
+        });
+
+        viewport.drag().pinch().wheel().decelerate();
+        app.stage.addChild(viewport);
+
+        return () => {
+            app.stage.removeChild(viewport);
+            viewport.destroy();
+        };
+    }, [app]);
+
+    return null;
+};
+
+const MyComponent = () => (
+    <Application>
+        <ViewportController />
+    </Application>
+);
+```
+
+With this approach you must add the viewport to the stage yourself, and add your world content to the viewport yourself, for example with `viewport.addChild(sprite)`. React children rendered inside `ViewportController` are not added to the viewport.
+
+## Plugin reference
+
+| Plugin | What it does | Useful options |
+| --- | --- | --- |
+| `drag()` | Drag to pan | `direction: 'all' \| 'x' \| 'y'`, `pressDrag`, `wheel` |
+| `pinch()` | Two-finger pinch zoom on touch screens | `percent`, `factor`, `axis: 'all' \| 'x' \| 'y'`, `noDrag` |
+| `wheel()` | Mouse wheel zoom | `percent` (default `0.1`), `smooth`, `reverse`, `axis` |
+| `decelerate()` | Keep moving after a drag, slowing to a stop | `friction` (default `0.95`), `minSpeed` |
+| `clamp()` | Stop the camera leaving the world bounds | `direction: 'all'`, `left`, `right`, `top`, `bottom`, `underflow` |
+| `clampZoom()` | Limit how far in or out the camera can zoom | `minScale`, `maxScale`, `minWidth`, `maxWidth` |
+
+Plugins can be paused, resumed, or removed at runtime through `viewport.plugins`:
+
+```js
+viewport.plugins.pause('drag');
+viewport.plugins.resume('drag');
+viewport.plugins.remove('drag');
+```
+
+## Resizing
+
+The viewport does not track canvas resizes on its own. When the canvas size changes, call `viewport.resize()` with the new screen size:
+
+```tsx
+import { useApplication } from '@pixi/react';
+import { Viewport } from 'pixi-viewport';
+import { useEffect, useRef } from 'react';
+
+const World = () => {
+    const { app } = useApplication();
+    const viewportRef = useRef<Viewport>(null);
+
+    useEffect(() => {
+        const observer = new ResizeObserver(() => {
+            viewportRef.current?.resize(app.screen.width, app.screen.height);
+        });
+
+        observer.observe(app.canvas);
+
+        return () => observer.disconnect();
+    }, [app]);
+
+    return (
+        <pixiViewport
+            ref={viewportRef}
+            events={app.renderer.events}
+            screenWidth={app.screen.width}
+            screenHeight={app.screen.height}
+            worldWidth={1000}
+            worldHeight={1000}
+        />
+    );
+};
+```
+
+This pairs with [`resizeTo`][application-resizeTo] on `<Application>`, which resizes the canvas to fit its parent element.
+
+## TypeScript
+
+To use `<pixiViewport>` or `<pixiCustomViewport>` without type errors, add the elements to React's JSX namespace:
+
+```tsx
+// global.d.ts
+import { type Viewport } from 'pixi-viewport';
+import { type PixiReactElementProps } from '@pixi/react';
+
+declare module 'react/jsx-runtime'
+{
+    namespace JSX
+    {
+        interface IntrinsicElements
+        {
+            pixiViewport: PixiReactElementProps<typeof Viewport>;
+        }
+    }
+}
+```
+
+If you use the `CustomViewport` subclass from above, register that class under the `pixiCustomViewport` key instead. If your project uses the classic JSX runtime, augment the `react` module instead of `react/jsx-runtime`.
+
+:::note
+The [TypeScript docs][typescript] suggest augmenting the `PixiElements` interface instead, but that does not register a custom element with the JSX namespace in v8. Augmenting `react/jsx-runtime` is the form that typechecks.
+:::
+
+## Common pitfalls
+
+- **Passing plugin props straight to `<pixiViewport>` breaks it.** Props such as `drag` or `pinch` are not constructor options, and Pixi React will set them as properties on the instance, overwriting the plugin methods. Use the `CustomViewport` subclass above, or enable plugins imperatively.
+- **`events` is missing.** The viewport needs `events: app.renderer.events`. Without it, pointer and wheel input silently does nothing.
+- **The viewport is never added to the stage.** The declarative `<pixiViewport>` component is added automatically, but the imperative approach needs `app.stage.addChild(viewport)` and cleanup on unmount.
+- **The world size is not set.** `clamp` and `clampZoom` need `worldWidth` and `worldHeight` to know the bounds. Without them, clamping has nothing to clamp to.
+- **`clamp()` called with no options does nothing.** Pass at least `{ direction: 'all' }`.
+- **The page scrolls instead of zooming.** The wheel plugin listens on the canvas. If the page scrolls when you scroll over the canvas, pass `passiveWheel: false` in the viewport options so the viewport can prevent the default scroll behavior.
+- **Pinch does not work on desktop.** Pinch is a two-finger touch gesture. On desktop, test zooming with the wheel plugin instead.
+- **The viewport does not resize with the canvas.** Call `viewport.resize()` when the canvas size changes, as shown above.
+
+[pixi-viewport]: https://github.com/pixijs-userland/pixi-viewport
+[extend]: /extend
+[application-resizeTo]: /components/application#resizeto
+[typescript]: /typescript

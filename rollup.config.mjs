@@ -61,6 +61,24 @@ const external = ({ bundleDeps = false } = {}) => (bundleDeps ? [] : Object.keys
  */
 const libraryFileNames = (extension) => ({ name }) => `${name.replaceAll('node_modules', 'vendor')}.${extension}`;
 
+/** Bundled packages ship as they are published, so their source maps would only add to the download. */
+const omitVendorSourcemaps = {
+    name: 'omit-vendor-sourcemaps',
+    generateBundle(_options, bundle)
+    {
+        for (const [fileName, output] of Object.entries(bundle))
+        {
+            if (output.type !== 'chunk' || !fileName.startsWith('vendor/'))
+            {
+                continue;
+            }
+
+            output.code = output.code.replace(/\n\/\/# sourceMappingURL=.*\n?$/, '\n');
+            delete bundle[output.sourcemapFileName];
+        }
+    },
+};
+
 const targets = {
     lib: {
         path: paths.library,
@@ -99,6 +117,7 @@ const builds = ['lib', 'dist-dev', 'dist-prod'].map((target) =>
                 format: 'cjs',
                 preserveModules: targets[target].preserveModules,
                 preserveModulesRoot: paths.source,
+                plugins: [omitVendorSourcemaps],
                 sourcemap: true,
             },
             {
@@ -108,6 +127,7 @@ const builds = ['lib', 'dist-dev', 'dist-prod'].map((target) =>
                 format: 'esm',
                 preserveModules: targets[target].preserveModules,
                 preserveModulesRoot: paths.source,
+                plugins: [omitVendorSourcemaps],
                 sourcemap: true,
             },
         ],
@@ -127,6 +147,7 @@ builds.push({
         format: 'esm',
         preserveModules: true,
         preserveModulesRoot: paths.source,
+        plugins: [omitVendorSourcemaps],
         sourcemap: true,
     },
     plugins: plugins(),

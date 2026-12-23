@@ -1,5 +1,4 @@
-import Reconciler from "react-reconciler";
-import packageData from '../../package.json' with { type: 'json' };
+import Reconciler from 'react-reconciler';
 
 export function createReconciler<
     Type,
@@ -40,13 +39,9 @@ export function createReconciler<
         SuspenseInstance,
         FormInstance,
         PublicInstance
-    > {
-    const reconciler = Reconciler({
-        ...config,
-        // @ts-expect-error https://github.com/facebook/react/pull/30522
-        rendererPackageName: "@pixi/react",
-        version: packageData.version,
-    });
+    >
+{
+    const reconciler = Reconciler(config);
 
     // @ts-expect-error https://github.com/facebook/react/pull/30522
     reconciler.injectIntoDevTools();

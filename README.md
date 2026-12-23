@@ -127,9 +127,17 @@ const MyComponent = () => {
 > [!NOTE]
 > This property **is not retroactive**. It will only apply to text components created after `defaultTextStyle` is set. Any text components created before setting `defaultTextStyle` will retain the base styles they had before `defaultTextStyle` was changed.
 
+###### `destroyOptions`
+
+When an `<Application>` is unmounted, it will call the `destroy()` method on the Pixi.js application instance. Provide this prop to override the default `DestroyOptions` (the second argument to `destroy()`). See Pixi.js's [`destroy documentation`](https://pixijs.download/release/docs/app.Application.html#destroy) for more info.
+
 ###### `extensions`
 
 `extensions` is an array of extensions to be loaded. Adding and removing items from this array will automatically load/unload the extensions. The first time this is handled happens before the application is initialised. See Pixi.js's [`extensions`](https://pixijs.download/release/docs/extensions.html) documentation for more info on extensions.
+
+###### `rendererDestroyOptions`
+
+When an `<Application>` is unmounted, it will call the `destroy()` method on the Pixi.js application instance. Provide this prop to override the default `RendererDestroyOptions` (the first argument to `destroy()`). See Pixi.js's [`destroy documentation`](https://pixijs.download/release/docs/app.Application.html#destroy) for more info.
 
 ###### `resizeTo`
 
@@ -196,6 +204,34 @@ const MyComponent = () => {
 ```
 
 The `extend` API will teach `@pixi/react` about your components, but TypeScript won't know about them nor their props. If you're using Typescript, check out our [docs for Typescript Users](#for-typescript-users).
+
+#### 3D
+
+`@pixi/react` supports [PixiJS 3D](https://github.com/pixijs/3d). Install `@pixi/3d`, import `@pixi/react/3d`, and use `extend`:
+
+```jsx
+import { Application, extend } from '@pixi/react'
+import '@pixi/react/3d'
+import { CubeGeometry, DirectionalLight, Material3D, Mesh3D, View3D } from '@pixi/3d'
+
+extend({ DirectionalLight, Mesh3D, View3D })
+
+const geometry = new CubeGeometry()
+const material = new Material3D({ baseColor: 0xdd4444 })
+
+const MyComponent = () => (
+  <Application resizeTo={window}>
+    <pixiView3D autoResize camera-position-z={4}>
+      <pixiDirectionalLight intensity={3} />
+      <pixiMesh3D geometry={geometry} material={material} rotation-y={0.5} />
+    </pixiView3D>
+  </Application>
+)
+```
+
+> [!NOTE]
+> `@pixi/react/3d` is ESM only, like `@pixi/3d`.
+
 
 ### Hooks
 

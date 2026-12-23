@@ -158,7 +158,7 @@ describe('@pixi/react/3d', () =>
         hideInstance(rig as any);
         expect(view().camera).toBe(own);
 
-        unhideInstance(rig as any, {});
+        unhideInstance(rig as any);
         view().camera = rig.children[0] as Camera3D;
         render(scene(false));
         expect(view().camera).toBe(own);

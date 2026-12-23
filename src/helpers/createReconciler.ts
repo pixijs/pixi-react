@@ -1,4 +1,5 @@
 import Reconciler from 'react-reconciler';
+import { normalizeTransitions } from './normalizeTransitions';
 
 export function createReconciler<
     Type,
@@ -42,6 +43,8 @@ export function createReconciler<
     >
 {
     const reconciler = Reconciler(config);
+
+    normalizeTransitions();
 
     // @ts-expect-error https://github.com/facebook/react/pull/30522
     reconciler.injectIntoDevTools();

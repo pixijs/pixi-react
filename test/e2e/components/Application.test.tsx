@@ -4,7 +4,6 @@ import {
     createRef,
     useContext,
     useEffect,
-    useEffectEvent,
 } from 'react';
 import {
     describe,
@@ -17,6 +16,7 @@ import { roots } from '../../../src/core/roots';
 import { useApplication } from '../../../src/hooks/useApplication';
 import { type ApplicationRef } from '../../../src/typedefs/ApplicationRef';
 import { isAppMounted } from '../../utils/isAppMounted';
+import { useEffectEvent } from '../../utils/reactFeatures';
 import {
     act,
     render,
@@ -333,25 +333,29 @@ describe('Application', () =>
         addSpy.mockRestore();
     });
 
-    it("can handle future (19.x) hooks without crashing", async () => {
-        let hookWasCalled = false
+    it.skipIf(!useEffectEvent)('supports `useEffectEvent`', async () =>
+    {
+        const onEvent = vi.fn();
 
-        function Test() {
-            useEffectEvent(() => {});
-            hookWasCalled = true;
+        function Test()
+        {
+            const handleEvent = useEffectEvent!(onEvent);
+
+            useEffect(() =>
+            {
+                handleEvent();
+                // eslint-disable-next-line react-hooks/exhaustive-deps -- Effect events aren't dependencies
+            }, []);
+
             return null;
         }
 
-        expect(
-            async () =>
-                await act(async () =>
-                    render(
-                        <Application>
-                            <Test />
-                        </Application>
-                    )
-                )
-        ).not.toThrow();
-        expect(hookWasCalled).toBe(true)
+        await act(async () => render((
+            <Application>
+                <Test />
+            </Application>
+        )));
+
+        await expect.poll(() => onEvent.mock.calls.length).toBeGreaterThan(0);
     });
 });

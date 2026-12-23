@@ -1,3 +1,4 @@
+import { createContext } from 'react';
 import packageData from '../../package.json' with { type: 'json' };
 import { afterActiveInstanceBlur } from '../helpers/afterActiveInstanceBlur';
 import { appendChild } from '../helpers/appendChild';
@@ -59,6 +60,7 @@ const reconciler = /* @__PURE__ */ createReconciler<
 >({
     isPrimaryRenderer: false,
     noTimeout: -1,
+    HostTransitionContext: /* @__PURE__ */ createContext(null) as any,
     NotPendingTransition: null,
     supportsHydration: false,
     supportsMutation: true,

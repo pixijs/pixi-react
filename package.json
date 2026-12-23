@@ -81,7 +81,8 @@
     ]
   },
   "dependencies": {
-    "its-fine": "^2.0.0"
+    "its-fine": "^2.0.0",
+    "scheduler": "^0.27.0"
   },
   "devDependencies": {
     "@pixi/3d": "0.2.1",

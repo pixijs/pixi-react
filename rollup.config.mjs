@@ -16,7 +16,6 @@ const paths = {
 };
 
 const {
-    devDependencies = {},
     dependencies = {},
 } = repo;
 
@@ -53,18 +52,19 @@ function convertPackageNameToRegExp(packageName)
     return new RegExp(`^${escapeRegExp(packageName)}(/.+)?$`);
 }
 
-const external = ({ bundleDeps = false } = {}) =>
-    Object
-        .keys({
-            ...devDependencies, // not installed by users from NPM and must be bundled
-            ...(bundleDeps ? dependencies : {}),
-        })
-        .map(convertPackageNameToRegExp);
+// `react-reconciler` is a dev dependency, so it isn't external and ends up in the build
+const external = ({ bundleDeps = false } = {}) => (bundleDeps ? [] : Object.keys(dependencies).map(convertPackageNameToRegExp));
+
+/**
+ * npm never packs `node_modules` folders, so bundled packages go in `vendor`.
+ * @param {string} extension
+ */
+const libraryFileNames = (extension) => ({ name }) => `${name.replaceAll('node_modules', 'vendor')}.${extension}`;
 
 const targets = {
     lib: {
         path: paths.library,
-        entryFileNames: '[name]',
+        entryFileNames: libraryFileNames,
         env: undefined,
         external: external(),
         preserveModules: true,
@@ -72,7 +72,7 @@ const targets = {
     },
     'dist-dev': {
         path: paths.distributable,
-        entryFileNames: 'pixi-react',
+        entryFileNames: (extension) => `pixi-react.${extension}`,
         env: 'development',
         external: external({ bundleDeps: true }),
         preserveModules: false,
@@ -80,7 +80,7 @@ const targets = {
     },
     'dist-prod': {
         path: paths.distributable,
-        entryFileNames: 'pixi-react.min',
+        entryFileNames: (extension) => `pixi-react.min.${extension}`,
         env: 'production',
         external: external({ bundleDeps: true }),
         preserveModules: false,
@@ -94,7 +94,7 @@ const builds = ['lib', 'dist-dev', 'dist-prod'].map((target) =>
         output: [
             {
                 dir: targets[target].path,
-                entryFileNames: `${targets[target].entryFileNames}.js`,
+                entryFileNames: targets[target].entryFileNames('js'),
                 exports: 'named',
                 format: 'cjs',
                 preserveModules: targets[target].preserveModules,
@@ -103,7 +103,7 @@ const builds = ['lib', 'dist-dev', 'dist-prod'].map((target) =>
             },
             {
                 dir: targets[target].path,
-                entryFileNames: `${targets[target].entryFileNames}.mjs`,
+                entryFileNames: targets[target].entryFileNames('mjs'),
                 exports: 'named',
                 format: 'esm',
                 preserveModules: targets[target].preserveModules,
@@ -122,7 +122,7 @@ builds.push({
     input: 'src/3d/index.ts',
     output: {
         dir: paths.library,
-        entryFileNames: '[name].mjs',
+        entryFileNames: libraryFileNames('mjs'),
         exports: 'named',
         format: 'esm',
         preserveModules: true,

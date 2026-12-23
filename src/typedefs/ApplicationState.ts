@@ -3,8 +3,8 @@ import { type Application, type DestroyOptions, type RendererDestroyOptions } fr
 export interface ApplicationState
 {
     app: Application;
-    destroyOptions: DestroyOptions;
+    destroyOptions?: DestroyOptions;
     isInitialised: boolean;
     isInitialising: boolean;
-    rendererDestroyOptions: RendererDestroyOptions;
+    rendererDestroyOptions?: RendererDestroyOptions;
 }

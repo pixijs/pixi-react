@@ -6,7 +6,6 @@ import { ContextProvider } from '../components/Context';
 import { isReadOnlyProperty } from '../helpers/isReadOnlyProperty';
 import { log } from '../helpers/log';
 import { prepareInstance } from '../helpers/prepareInstance';
-import { type ApplicationState } from '../typedefs/ApplicationState';
 import { type CreateRootOptions } from '../typedefs/CreateRootOptions';
 import { type HostConfig } from '../typedefs/HostConfig';
 import { type InternalState } from '../typedefs/InternalState';
@@ -24,12 +23,13 @@ export function createRoot(
 {
     // Check against mistaken use of createRoot
     let root = roots.get(target);
-    let applicationState = (root?.applicationState ?? {
+    let applicationState = root?.applicationState ?? {
+        app: new Application(),
         destroyOptions: options.destroyOptions,
         isInitialised: false,
         isInitialising: false,
         rendererDestroyOptions: options.rendererDestroyOptions,
-    }) as ApplicationState;
+    };
 
     const internalState = root?.internalState ?? {} as InternalState;
 
@@ -39,7 +39,6 @@ export function createRoot(
     }
     else
     {
-        applicationState.app = new Application();
         internalState.rootContainer = prepareInstance(applicationState.app.stage) as HostConfig['containerInstance'];
     }
 

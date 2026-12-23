@@ -7,6 +7,7 @@ export function createReconciler<
     Container,
     Instance,
     TextInstance,
+    ActivityInstance,
     SuspenseInstance,
     HydratableInstance,
     FormInstance,
@@ -15,7 +16,12 @@ export function createReconciler<
     ChildSet,
     TimeoutHandle,
     NoTimeout,
-    TransitionStatus
+    TransitionStatus,
+    SuspendedState,
+    RendererInspectionConfig,
+    FormStateMarkerInstance,
+    HoistableRoot,
+    Resource
 >(
     config: Reconciler.HostConfig<
         Type,
@@ -23,6 +29,7 @@ export function createReconciler<
         Container,
         Instance,
         TextInstance,
+        ActivityInstance,
         SuspenseInstance,
         HydratableInstance,
         FormInstance,
@@ -31,7 +38,12 @@ export function createReconciler<
         ChildSet,
         TimeoutHandle,
         NoTimeout,
-        TransitionStatus
+        TransitionStatus,
+        SuspendedState,
+        RendererInspectionConfig,
+        FormStateMarkerInstance,
+        HoistableRoot,
+        Resource
     >
 ): Reconciler.Reconciler<
         Container,
@@ -46,7 +58,6 @@ export function createReconciler<
 
     normalizeTransitions();
 
-    // @ts-expect-error https://github.com/facebook/react/pull/30522
     reconciler.injectIntoDevTools();
 
     return reconciler as any;

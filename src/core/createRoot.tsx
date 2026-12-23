@@ -53,6 +53,7 @@ export function createRoot(
         console.error, // onUncaughtError
         console.error, // onCaughtError
         console.error, // onRecoverableError
+        () => undefined, // onDefaultTransitionIndicator
         null, // transitionCallbacks
     );
 

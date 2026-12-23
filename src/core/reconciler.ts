@@ -34,7 +34,9 @@ import { resolveUpdatePriority } from '../helpers/resolveUpdatePriority';
 import { setCurrentUpdatePriority } from '../helpers/setCurrentUpdatePriority';
 import { shouldAttemptEagerTransition } from '../helpers/shouldAttemptEagerTransition';
 import { shouldSetTextContent } from '../helpers/shouldSetTextContent';
+import { startGestureTransition } from '../helpers/startGestureTransition';
 import { startSuspendingCommit } from '../helpers/startSuspendingCommit';
+import { startViewTransition } from '../helpers/startViewTransition';
 import { suspendInstance } from '../helpers/suspendInstance';
 import { trackSchedulerEvent } from '../helpers/trackSchedulerEvent';
 import { unhideInstance } from '../helpers/unhideInstance';
@@ -48,6 +50,7 @@ const reconciler = /* @__PURE__ */ createReconciler<
     HostConfig['containerInstance'],
     HostConfig['instance'],
     HostConfig['textInstance'],
+    HostConfig['activityInstance'],
     HostConfig['suspenseInstance'],
     HostConfig['hydratableInstance'],
     HostConfig['formInstance'],
@@ -56,7 +59,12 @@ const reconciler = /* @__PURE__ */ createReconciler<
     HostConfig['childSet'],
     HostConfig['timeoutHandle'],
     HostConfig['noTimeout'],
-    HostConfig['transitionStatus']
+    HostConfig['transitionStatus'],
+    HostConfig['suspendedState'],
+    HostConfig['rendererInspectionConfig'],
+    HostConfig['formStateMarkerInstance'],
+    HostConfig['hoistableRoot'],
+    HostConfig['resource']
 >({
     isPrimaryRenderer: false,
     noTimeout: -1,
@@ -113,10 +121,10 @@ const reconciler = /* @__PURE__ */ createReconciler<
     unhideInstance,
     waitForCommitToBeReady,
 
-    // @ts-expect-error untyped 19.x features
     rendererPackageName: '@pixi/react',
     rendererVersion: packageData.version,
 
+    // @ts-expect-error untyped 19.x features
     // https://github.com/facebook/react/pull/31975
     // https://github.com/facebook/react/pull/31999
     applyViewTransitionName(_instance: any, _name: any, _className: any) {},
@@ -138,9 +146,14 @@ const reconciler = /* @__PURE__ */ createReconciler<
     suspendOnActiveViewTransition(_state: any, _container: any) {},
     // https://github.com/facebook/react/pull/32451
     // https://github.com/facebook/react/pull/32760
-    startGestureTransition: () => null,
-    startViewTransition: () => null,
+    startGestureTransition,
+    startViewTransition,
     stopViewTransition(_transition: null) {},
+    // https://github.com/facebook/react/pull/35564
+    addViewTransitionFinishedListener(_transition: null, callback: () => void)
+    {
+        callback();
+    },
     // https://github.com/facebook/react/pull/32038
     createViewTransitionInstance: (_name: string): null => null,
     // https://github.com/facebook/react/pull/32379

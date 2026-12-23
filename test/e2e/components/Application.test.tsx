@@ -339,7 +339,7 @@ describe('Application', () =>
 
         function Test()
         {
-            const handleEvent = useEffectEvent!(onEvent);
+            const handleEvent = useEffectEvent(onEvent);
 
             useEffect(() =>
             {

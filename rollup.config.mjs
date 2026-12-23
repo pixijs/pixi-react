@@ -1,3 +1,4 @@
+import { build } from 'esbuild';
 import path from 'node:path';
 import esbuild from 'rollup-plugin-esbuild';
 import injectProcessEnv from 'rollup-plugin-inject-process-env';
@@ -19,7 +20,38 @@ const {
     dependencies = {},
 } = repo;
 
+/**
+ * Inlines each `react-reconciler` entry into one minified module, as React Three Fiber does. Both the development and
+ * the production reconciler stay in it, and `NODE_ENV` picks one in the app.
+ */
+const inlineReconciler = {
+    name: 'inline-reconciler',
+    async load(id)
+    {
+        if (!(/node_modules[\\/]react-reconciler[\\/]\w+\.js$/).test(id))
+        {
+            return null;
+        }
+
+        const { outputFiles: [{ text }] } = await build({
+            bundle: true,
+            entryPoints: [id],
+            external: ['react', 'scheduler'],
+            format: 'cjs',
+            minify: true,
+            // The browser platform would replace `NODE_ENV` with "production"
+            platform: 'neutral',
+            target: moduleTarget,
+            write: false,
+        });
+
+        return text;
+    },
+};
+
 const plugins = ({ env, esmExternals = false } = {}) => [
+    // `dist` is one file already, with `NODE_ENV` set
+    ...(env ? [] : [inlineReconciler]),
     json(),
     esbuild({ target: moduleTarget, minify: env === 'production' }),
     sourcemaps(),
@@ -61,7 +93,7 @@ const external = ({ bundleDeps = false } = {}) => (bundleDeps ? [] : Object.keys
  */
 const libraryFileNames = (extension) => ({ name }) => `${name.replaceAll('node_modules', 'vendor')}.${extension}`;
 
-/** Bundled packages ship as they are published, so their source maps would only add to the download. */
+/** Bundled packages are minified, so their source maps would only add to the download. */
 const omitVendorSourcemaps = {
     name: 'omit-vendor-sourcemaps',
     generateBundle(_options, bundle)

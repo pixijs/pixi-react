@@ -98,6 +98,7 @@
     "@types/react-reconciler": "^0.33.0",
     "@vitejs/plugin-react": "^4.3.1",
     "@vitest/browser": "^2.0.4",
+    "esbuild": "^0.24.2",
     "eslint-plugin-react-hooks": "^5.2.0",
     "husky": "^8.0.0",
     "jsdom": "^25.0.0",

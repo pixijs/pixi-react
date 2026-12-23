@@ -88,7 +88,7 @@ function convertPackageNameToRegExp(packageName)
 const external = ({ bundleDeps = false } = {}) => (bundleDeps ? [] : Object.keys(dependencies).map(convertPackageNameToRegExp));
 
 /**
- * npm never packs `node_modules` folders, so bundled packages go in `vendor`.
+ * Bundled packages go in `vendor`: a bare import in `lib` would resolve to a `node_modules` folder there before the app's.
  * @param {string} extension
  */
 const libraryFileNames = (extension) => ({ name }) => `${name.replaceAll('node_modules', 'vendor')}.${extension}`;

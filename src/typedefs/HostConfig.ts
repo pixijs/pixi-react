@@ -28,5 +28,5 @@ export interface HostConfig
     timeoutHandle: number;
     type: keyof PixiElements;
     updatePayload: object;
-    transitionStatus: null,
+    transitionStatus: { pending: false, data: null, method: null, action: null },
 }

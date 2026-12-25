@@ -44,6 +44,9 @@ import { unhideTextInstance } from '../helpers/unhideTextInstance';
 import { waitForCommitToBeReady } from '../helpers/waitForCommitToBeReady';
 import { type HostConfig } from '../typedefs/HostConfig';
 
+/** What `useFormStatus` returns; there are no forms here. */
+const NOT_PENDING: HostConfig['transitionStatus'] = { pending: false, data: null, method: null, action: null };
+
 const reconciler = /* @__PURE__ */ createReconciler<
     HostConfig['type'],
     HostConfig['props'],
@@ -68,8 +71,8 @@ const reconciler = /* @__PURE__ */ createReconciler<
 >({
     isPrimaryRenderer: false,
     noTimeout: -1,
-    HostTransitionContext: /* @__PURE__ */ createContext(null) as any,
-    NotPendingTransition: null,
+    HostTransitionContext: /* @__PURE__ */ createContext(NOT_PENDING) as any,
+    NotPendingTransition: NOT_PENDING,
     supportsHydration: false,
     supportsMutation: true,
     supportsPersistence: false,

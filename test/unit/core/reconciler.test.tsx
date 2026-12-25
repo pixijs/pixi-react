@@ -28,7 +28,9 @@ describe('reconciler', () =>
 
         function Test()
         {
-            return <pixiContainer label={useFormStatus()?.pending ? 'pending' : 'idle'} />;
+            const { pending } = useFormStatus();
+
+            return <pixiContainer label={pending ? 'pending' : 'idle'} />;
         }
 
         render(<Test />);

@@ -264,51 +264,19 @@ describe('Application', () =>
 
         it('unmounts during init', async () =>
         {
-            let testApp = null as any as PixiApplication;
-            let testAppIsInitialised = false;
-
-            const TestChildComponent = () =>
-            {
-                const {
-                    app,
-                    isInitialised,
-                } = useApplication();
-
-                useEffect(() =>
-                {
-                    testApp = app;
-                    testAppIsInitialised = isInitialised;
-
-                    return () =>
-                    {
-                        testApp = app;
-                        testAppIsInitialised = isInitialised;
-                    };
-                }, [
-                    app,
-                    isInitialised,
-                ]);
-
-                return null;
-            };
-
-            const TestComponent = () => (
-                <Application>
-                    <TestChildComponent />
-                </Application>
-            );
+            const onInit = vi.fn();
 
             expect(roots.size).toEqual(0);
 
-            const { unmount } = await act(() => render(<TestComponent />));
+            const { unmount } = await act(() => render(<Application onInit={onInit} />));
 
             expect(roots.size).toEqual(1);
-
-            expect(testAppIsInitialised).toBeFalsy();
+            expect(onInit).not.toHaveBeenCalled();
 
             unmount();
 
-            await expect.poll(() => isAppMounted(testApp)).toBeFalsy();
+            await expect.poll(() => onInit.mock.calls.length).toEqual(1);
+            await expect.poll(() => isAppMounted(onInit.mock.lastCall![0])).toBeFalsy();
 
             expect(roots.size).toEqual(0);
         });

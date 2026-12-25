@@ -190,7 +190,13 @@ const ApplicationImplementation = forwardRef<ApplicationRef, ApplicationProps>(f
         resizeTo,
     ]);
 
-    // Passive, because a parent's ref is attached after our layout effects
+    // Suspense only runs layout effects again when it shows us
+    useIsomorphicLayoutEffect(() =>
+    {
+        updateResizeTo();
+    }, [resizeTo]);
+
+    // A parent's ref is attached after our layout effects, so check it again
     useEffect(() =>
     {
         updateResizeTo();

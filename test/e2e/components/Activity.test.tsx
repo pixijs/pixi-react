@@ -26,6 +26,7 @@ import { type ApplicationRef } from '../../../src/typedefs/ApplicationRef';
 import { Activity } from '../../utils/reactFeatures';
 import {
     act,
+    configure,
     render,
 } from '@testing-library/react';
 
@@ -249,6 +250,45 @@ describe.skipIf(!Activity)('Activity', () =>
 
 describe('Suspense', () =>
 {
+    it('fits a `resizeTo` element that was resized while hidden', async () =>
+    {
+        const onInit = vi.fn();
+        const target = document.createElement('div');
+
+        target.style.cssText = 'width: 100px; height: 50px';
+        document.body.append(target);
+
+        const scene = (suspended: boolean) => (
+            <Suspense fallback={null}>
+                <Application resizeTo={target} onInit={onInit} />
+                <Suspend suspended={suspended} />
+            </Suspense>
+        );
+
+        // StrictMode also runs passive effects again when showing the tree, which Suspense alone doesn't
+        configure({ reactStrictMode: false });
+
+        try
+        {
+            const { rerender } = await act(async () => render(scene(false)));
+
+            await expect.poll(() => onInit.mock.calls.length).toBe(1);
+
+            const app: PixiApplication = onInit.mock.lastCall![0];
+
+            await expect.poll(() => app.screen.width).toBe(100);
+            await act(async () => rerender(scene(true)));
+            target.style.width = '200px';
+            await act(async () => rerender(scene(false)));
+            await expect.poll(() => app.screen.width).toBe(200);
+        }
+        finally
+        {
+            configure({ reactStrictMode: true });
+            target.remove();
+        }
+    });
+
     it('keeps the application while it\'s hidden, and destroys it if it\'s removed then', async () =>
     {
         const onInit = vi.fn();

@@ -49,10 +49,38 @@ jobs:
       - name: ${{ matrix.script.name }}
         run: npm run ${{ matrix.script.command }}
 
+  verify-react:
+    name: Verify React ${{ matrix.react }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The lockfile's version, the latest we support, is covered by `verify`
+        react: ['19.0', '19.1', '19.2']
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup
+        uses: ./.github/actions/setup
+
+      - name: Install React ${{ matrix.react }}
+        run: npm install --no-save react@${{ matrix.react }} react-dom@${{ matrix.react }}
+
+      - name: Install Playwright browsers
+        run: npx playwright install chromium
+
+      - name: Unit tests
+        run: npx vitest run unit
+
+      - name: E2E tests
+        run: npx vitest run e2e
+
   preview:
     name: 'Publish: Preview'
     needs:
       - verify
+      - verify-react
     if: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'main' }}
     runs-on: ubuntu-latest
     steps:
@@ -74,6 +102,7 @@ jobs:
     name: 'Publish: Release'
     needs:
       - verify
+      - verify-react
     if: contains(fromJson('["refs/heads/alpha", "refs/heads/beta", "refs/heads/main"]'), github.ref)
     runs-on: ubuntu-latest
     steps:

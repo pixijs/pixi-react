@@ -7,6 +7,7 @@ import {
     createRef,
     Suspense,
     use,
+    useRef,
 } from 'react';
 import {
     beforeAll,
@@ -135,6 +136,30 @@ describe.skipIf(!Activity)('Activity', () =>
             await expect.poll(() => app.stage.children[0].label).toBe('second');
 
             expect(app.stage.children[0].visible).toBe(true);
+        });
+
+        it('fits a `resizeTo` ref that was resized while hidden', async () =>
+        {
+            const onInit = vi.fn();
+
+            const Test = ({ width }: { width: number }) =>
+            {
+                const ref = useRef<HTMLDivElement>(null);
+
+                return <div ref={ref} style={{ width, height: 50 }}><Application resizeTo={ref} onInit={onInit} /></div>;
+            };
+
+            const scene = (mode: Mode, width: number) => <Activity mode={mode}><Test width={width} /></Activity>;
+            const { rerender } = await act(async () => render(scene('visible', 100)));
+
+            await expect.poll(() => onInit.mock.calls.length).toBe(1);
+
+            const app: PixiApplication = onInit.mock.lastCall![0];
+
+            await expect.poll(() => app.screen.width).toBe(100);
+            await act(async () => rerender(scene('hidden', 100)));
+            await act(async () => rerender(scene('visible', 200)));
+            await expect.poll(() => app.screen.width).toBe(200);
         });
 
         it('creates an initially hidden application once it\'s shown', async () =>

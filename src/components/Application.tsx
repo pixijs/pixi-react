@@ -190,7 +190,8 @@ const ApplicationImplementation = forwardRef<ApplicationRef, ApplicationProps>(f
         resizeTo,
     ]);
 
-    useIsomorphicLayoutEffect(() =>
+    // Passive, because a parent's ref is attached after our layout effects
+    useEffect(() =>
     {
         updateResizeTo();
     }, [resizeTo]);

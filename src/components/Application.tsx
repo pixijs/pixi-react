@@ -1,7 +1,4 @@
-import {
-    FiberProvider,
-    useContextBridge,
-} from 'its-fine';
+import { FiberProvider } from 'its-fine';
 import {
     type ExtensionFormat,
     type Application as PixiApplication,
@@ -14,13 +11,16 @@ import {
     useCallback,
     useEffect,
     useImperativeHandle,
+    useInsertionEffect,
     useRef,
 } from 'react';
 import { createRoot } from '../core/createRoot';
 import { roots } from '../core/roots';
 import { processUnmountQueue } from '../helpers/processUnmountQueue';
 import { queueForUnmount } from '../helpers/queueForUnmount';
+import { supportsActivity } from '../helpers/supportsActivity';
 import { unqueueForUnmount } from '../helpers/unqueueForUnmount';
+import { useBridge } from '../hooks/useBridge';
 import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect';
 import { type ApplicationProps } from '../typedefs/ApplicationProps';
 import { type ApplicationRef } from '../typedefs/ApplicationRef';
@@ -44,10 +44,15 @@ const ApplicationImplementation = forwardRef<ApplicationRef, ApplicationProps>(f
         ...applicationProps
     } = props;
 
-    const Bridge = useContextBridge();
+    const Bridge = useBridge();
 
     const applicationRef: RefObject<PixiApplication | null> = useRef(null);
     const canvasRef = useRef<HTMLCanvasElement>(null);
+    // The canvas we have a root for. Unlike `canvasRef`, it's still set while Activity hides this component.
+    const rootCanvasRef = useRef<HTMLCanvasElement | null>(null);
+    // Set while our passive effect is active: Activity cleans it up when hiding, Suspense doesn't.
+    const hasPassiveEffectRef = useRef(false);
+    const isRemovedRef = useRef(false);
     const extensionsRef = useRef<Set<ExtensionFormat>>(new Set());
 
     useImperativeHandle(forwardedRef, () => ({
@@ -60,6 +65,30 @@ const ApplicationImplementation = forwardRef<ApplicationRef, ApplicationProps>(f
             return canvasRef.current;
         },
     }));
+
+    const releaseRoot = useCallback(() =>
+    {
+        const canvasElement = rootCanvasRef.current;
+
+        rootCanvasRef.current = null;
+
+        if (canvasElement)
+        {
+            queueForUnmount(canvasElement);
+        }
+    }, []);
+
+    // Neither Activity nor StrictMode cleans up insertion effects, so this only runs on removal, even while hidden.
+    // The surrounding tree's passive cleanups may still use the application, so if ours is yet to run, it does the release.
+    useInsertionEffect(() => () =>
+    {
+        isRemovedRef.current = true;
+
+        if (!hasPassiveEffectRef.current)
+        {
+            releaseRoot();
+        }
+    }, [releaseRoot]);
 
     const updateResizeTo = useCallback(() =>
     {
@@ -147,6 +176,8 @@ const ApplicationImplementation = forwardRef<ApplicationRef, ApplicationProps>(f
                 });
             }
 
+            rootCanvasRef.current = canvasElement;
+
             // @ts-expect-error The value of `children` is fine, but `PixiReactChildNode` doesn't strictly adhere to the `ReactNode` structure.
             root.render((<Bridge>{children}</Bridge>), applicationProps);
         }
@@ -159,7 +190,14 @@ const ApplicationImplementation = forwardRef<ApplicationRef, ApplicationProps>(f
         resizeTo,
     ]);
 
+    // Suspense only runs layout effects again when it shows us
     useIsomorphicLayoutEffect(() =>
+    {
+        updateResizeTo();
+    }, [resizeTo]);
+
+    // A parent's ref is attached after our layout effects, so check it again
+    useEffect(() =>
     {
         updateResizeTo();
     }, [resizeTo]);
@@ -184,13 +222,20 @@ const ApplicationImplementation = forwardRef<ApplicationRef, ApplicationProps>(f
         if (canvasElement)
         {
             unqueueForUnmount(canvasElement);
+            hasPassiveEffectRef.current = true;
 
             return () =>
             {
-                queueForUnmount(canvasElement);
+                hasPassiveEffectRef.current = false;
+
+                // Before React 19.2, removing a tree that Suspense hides skips its insertion effect cleanups
+                if (isRemovedRef.current || (!supportsActivity && !canvasElement.isConnected))
+                {
+                    releaseRoot();
+                }
             };
         }
-    }, []);
+    }, [releaseRoot]);
 
     return (
         <canvas

@@ -5,6 +5,7 @@ import {
     useContext,
     useEffect,
 } from 'react';
+import { createRoot as createDOMRoot } from 'react-dom/client';
 import {
     describe,
     expect,
@@ -310,6 +311,42 @@ describe('Application', () =>
             await expect.poll(() => isAppMounted(testApp)).toBeFalsy();
 
             expect(roots.size).toEqual(0);
+        });
+
+        it('keeps the application until effects around it are cleaned up', async () =>
+        {
+            const scope = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+            const wasActEnvironment = scope.IS_REACT_ACT_ENVIRONMENT;
+
+            // `act` runs passive cleanups synchronously, which hides the order they run in
+            scope.IS_REACT_ACT_ENVIRONMENT = false;
+
+            const onCleanup = vi.fn();
+            const root = createDOMRoot(document.createElement('div'));
+            let testApp: PixiApplication | undefined;
+
+            function Test()
+            {
+                useEffect(() => () => onCleanup(!!testApp?.renderer), []);
+
+                return <Application onInit={(app) => { testApp = app; }} />;
+            }
+
+            try
+            {
+                root.render(<Test />);
+                await expect.poll(() => !!testApp?.renderer).toBe(true);
+
+                root.render(null);
+                await expect.poll(() => onCleanup.mock.calls).toEqual([[true]]);
+                await expect.poll(() => roots.size).toBe(0);
+                expect(!!testApp?.renderer).toBe(false);
+            }
+            finally
+            {
+                root.unmount();
+                scope.IS_REACT_ACT_ENVIRONMENT = wasActEnvironment;
+            }
         });
     });
 

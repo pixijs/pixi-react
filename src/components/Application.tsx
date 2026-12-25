@@ -50,6 +50,9 @@ const ApplicationImplementation = forwardRef<ApplicationRef, ApplicationProps>(f
     const canvasRef = useRef<HTMLCanvasElement>(null);
     // The canvas we have a root for. Unlike `canvasRef`, it's still set while Activity hides this component.
     const rootCanvasRef = useRef<HTMLCanvasElement | null>(null);
+    // Set while our passive effect is active: Activity cleans it up when hiding, Suspense doesn't.
+    const hasPassiveEffectRef = useRef(false);
+    const isRemovedRef = useRef(false);
     const extensionsRef = useRef<Set<ExtensionFormat>>(new Set());
 
     useImperativeHandle(forwardedRef, () => ({
@@ -76,7 +79,16 @@ const ApplicationImplementation = forwardRef<ApplicationRef, ApplicationProps>(f
     }, []);
 
     // Neither Activity nor StrictMode cleans up insertion effects, so this only runs on removal, even while hidden.
-    useInsertionEffect(() => releaseRoot, [releaseRoot]);
+    // The surrounding tree's passive cleanups may still use the application, so if ours is yet to run, it does the release.
+    useInsertionEffect(() => () =>
+    {
+        isRemovedRef.current = true;
+
+        if (!hasPassiveEffectRef.current)
+        {
+            releaseRoot();
+        }
+    }, [releaseRoot]);
 
     const updateResizeTo = useCallback(() =>
     {
@@ -203,11 +215,14 @@ const ApplicationImplementation = forwardRef<ApplicationRef, ApplicationProps>(f
         if (canvasElement)
         {
             unqueueForUnmount(canvasElement);
+            hasPassiveEffectRef.current = true;
 
             return () =>
             {
+                hasPassiveEffectRef.current = false;
+
                 // Before React 19.2, removing a tree that Suspense hides skips its insertion effect cleanups
-                if (!supportsActivity && !canvasElement.isConnected)
+                if (isRemovedRef.current || (!supportsActivity && !canvasElement.isConnected))
                 {
                     releaseRoot();
                 }

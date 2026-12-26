@@ -25,6 +25,17 @@ describe('createRoot', () =>
         expect(root.internalState.rootContainer).toEqual(root.applicationState.app.stage);
     });
 
+    it('reuses its canvas for the same container without clearing its other children', () =>
+    {
+        const target = document.createElement('div');
+        const existingChild = target.appendChild(document.createElement('span'));
+        const root = createRoot(target);
+
+        expect(createRoot(target)).toBe(root);
+        expect(createRoot(root.internalState.canvas!)).toBe(root);
+        expect(Array.from(target.children)).toEqual([existingChild, root.internalState.canvas]);
+    });
+
     describe('with destroy options', () =>
     {
         it('creates a new root with boolean destroy options', () =>

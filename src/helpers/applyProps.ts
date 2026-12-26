@@ -15,6 +15,7 @@ import {
     isUndefined,
 } from './compare';
 import { diffProps } from './diffProps';
+import { getVisibilityProp } from './getVisibilityProp';
 import { isDiffSet } from './isDiffSet';
 import { isReadOnlyProperty } from './isReadOnlyProperty';
 import { log } from './log';
@@ -302,6 +303,11 @@ export function applyProps(
                 {
                     delete currentInstance[pixiKey];
                 }
+            }
+            else if (instanceState.isHidden && currentInstance === instance && key === getVisibilityProp(instance))
+            {
+                // Applies once React reveals the instance
+                instanceState.visibilityToRestore = value;
             }
             else if (
                 !isReadOnlyProperty(currentInstance as Record<string, unknown>, key)

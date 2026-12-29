@@ -4,6 +4,7 @@ import {
     type BlurFilterOptions,
     type DisplacementFilter,
     type DisplacementFilterOptions,
+    type Geometry,
     type HTMLText,
     type HTMLTextOptions,
     type Mesh,
@@ -14,6 +15,7 @@ import {
     type NineSliceSpriteOptions,
     type PlaneGeometry,
     type PlaneGeometryOptions,
+    type Shader,
     type Text,
     type TextOptions,
     type TilingSprite,
@@ -25,7 +27,7 @@ export type ConstructorOverrides =
     | [typeof BlurFilter, BlurFilterOptions]
     | [typeof DisplacementFilter, DisplacementFilterOptions]
     | [typeof HTMLText, HTMLTextOptions]
-    | [typeof Mesh, MeshOptions]
+    | [typeof Mesh, MeshOptions<Geometry, Shader>]
     | [typeof MeshGeometry, MeshGeometryOptions]
     | [typeof NineSliceSprite, NineSliceSpriteOptions]
     | [typeof PlaneGeometry, PlaneGeometryOptions]

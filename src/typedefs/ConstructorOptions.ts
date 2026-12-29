@@ -2,14 +2,15 @@ import { type GraphicsContext, type Texture } from 'pixi.js';
 import { type ConstructorOverrides } from './ConstructorOverrides';
 
 type ConstructorOptionExcludes = GraphicsContext | Texture;
+type ConstructorOverride<T> = Extract<ConstructorOverrides, { 0: T }>;
 
 /**
- * We're adding a specific options type overrides for some components because their deprecated overloads get in the way.
+ * Override deprecated constructor overloads when needed.
+ * Test for an absent override directly. With strictNullChecks off, even unknown
+ * can extend an options type whose properties are all optional.
  * @see https://github.com/pixijs/pixi-react/issues/500
  */
 export type ConstructorOptions<T extends new (...args: any[]) => any> =
-    Extract<ConstructorOverrides, { 0: T }> extends [T, infer R]
-        ? unknown extends R
-            ? NonNullable<Exclude<ConstructorParameters<T>[0], ConstructorOptionExcludes>>
-            : R
-        : unknown;
+    [ConstructorOverride<T>] extends [never]
+        ? NonNullable<Exclude<ConstructorParameters<T>[0], ConstructorOptionExcludes>>
+        : ConstructorOverride<T>[1];
